@@ -16,12 +16,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: prefix-dev/setup-pixi@v0.9.6
+      # fetch_solstice.py needs only ephem. (It used to install the whole pixi
+      # environment, and stopped when pixi.toml moved ahead of pixi.lock.)
+      - uses: actions/setup-python@v5
         with:
-          pixi-version: v0.41.4
-          cache: true
+          python-version: "3.12"
+      - run: pip install -q "ephem>=4.1"
       - name: Compute the sky
-        run: pixi run fetch
+        run: python fetch_solstice.py
       - name: Commit
         run: |
           git config user.name  "github-actions[bot]"
