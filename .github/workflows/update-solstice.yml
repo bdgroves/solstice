@@ -3,9 +3,17 @@ name: Update SOLSTICE
 # Once a day, just after dawn at Chaco: today's sunrise and sunset over the real
 # skyline at each site, the Moon, the 18.6-year standstill cycle and the next
 # solstice or equinox. The page computes the live sun and moon itself.
+#
+# GitHub often starts scheduled jobs hours late (about eight on Dec 29, 2026),
+# which left yesterday's sky up until the afternoon. So it asks four times from
+# just after midnight at Chaco; the first to run does the work and the rest stop
+# at the check below.
 on:
   schedule:
+    - cron: "17 7 * * *"
+    - cron: "47 9 * * *"
     - cron: "41 12 * * *"
+    - cron: "23 15 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,19 +24,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Is today's sky already in?
+        id: check
+        run: |
+          have=$(python3 -c "import json; print(json.load(open('data/sky.json'))['date'])" || echo none)
+          today=$(TZ=America/Denver date +%Y-%m-%d)
+          echo "have $have, today is $today"
+          if [ "$have" = "$today" ] && [ "${{ github.event_name }}" = schedule ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; fi
       # fetch_solstice.py needs only ephem. (It used to install the whole pixi
       # environment, and stopped when pixi.toml moved ahead of pixi.lock.)
       - uses: actions/setup-python@v5
+        if: steps.check.outputs.done != 'yes'
         with:
           python-version: "3.12"
       - run: pip install -q "ephem>=4.1"
+        if: steps.check.outputs.done != 'yes'
       - name: Compute the sky
+        if: steps.check.outputs.done != 'yes'
         run: python fetch_solstice.py
       - name: Commit
+        if: steps.check.outputs.done != 'yes'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/sky.json
           git diff --staged --quiet && exit 0
-          git commit -q -m "chore(data): sky for $(date -u +%Y-%m-%d) [skip ci]"
+          git commit -q -m "chore(data): sky for $(TZ=America/Denver date +%Y-%m-%d) [skip ci]"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q && exit 0; sleep 5; done
+          exit 1

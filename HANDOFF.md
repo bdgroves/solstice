@@ -1,6 +1,6 @@
 # Handoff: SOLSTICE (as of Oct 6, 2026)
 
-For a new chat picking this up. Read this, then `git pull --rebase` (a daily Action commits `data/sky.json`).
+For a new chat picking this up. Read this, then `git pull --rebase` (an Action commits `data/sky.json` once a day; it tries four times each morning because GitHub starts scheduled jobs hours late, and stops early if today is already in).
 
 Live: [brooksgroves.com/solstice](https://brooksgroves.com/solstice/) · blog: `bdgroves.github.io/blog/solstice-revisited-post.html` (has its own copies of the renders in `blog/img/solstice-revisited/`; refresh them when the renders change).
 
